@@ -1,12 +1,35 @@
+
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { appointments } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, Clock, Video, FileText, ChevronRight, UserCircle } from "lucide-react";
-import Link from "link";
+import { Calendar, Clock, Video, FileText, ChevronRight, UserCircle, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { useUser } from "@/firebase";
 
 export default function Dashboard() {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/login");
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   const upcoming = appointments.filter(a => a.status === 'upcoming');
   const past = appointments.filter(a => a.status === 'completed');
 
@@ -16,7 +39,7 @@ export default function Dashboard() {
       <main className="flex-1 container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-headline font-bold text-primary">Welcome back, Alex</h1>
+            <h1 className="text-3xl font-headline font-bold text-primary">Welcome back, {user.displayName || 'Alex'}</h1>
             <p className="text-muted-foreground">You have {upcoming.length} consultations scheduled this week.</p>
           </div>
           <Button asChild className="rounded-full bg-accent hover:bg-accent/80 text-white font-semibold">

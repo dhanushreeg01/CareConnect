@@ -2,9 +2,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { HeartPulse, Calendar, Users, MessageSquare, UserCircle } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { HeartPulse, Calendar, Users, MessageSquare, UserCircle, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useUser, useAuth } from "@/firebase";
+import { initiateSignOut } from "@/firebase/non-blocking-login";
+import { Button } from "@/components/ui/button";
 
 const navItems = [
   { name: "Dashboard", href: "/dashboard", icon: Calendar },
@@ -15,6 +18,16 @@ const navItems = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user } = useUser();
+  const auth = useAuth();
+
+  const handleLogout = () => {
+    if (auth) {
+      initiateSignOut(auth);
+      router.push("/");
+    }
+  };
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -50,12 +63,29 @@ export function Navbar() {
                 </Link>
               );
             })}
+            {user && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={handleLogout}
+                className="text-muted-foreground hover:text-destructive flex items-center gap-2"
+              >
+                <LogOut className="h-4 w-4" />
+                Logout
+              </Button>
+            )}
           </div>
 
           <div className="md:hidden flex items-center gap-4">
-            <Link href="/profile" className="text-muted-foreground hover:text-primary transition-colors">
-              <UserCircle className="h-6 w-6" />
-            </Link>
+            {user ? (
+              <Link href="/profile" className="text-muted-foreground hover:text-primary transition-colors">
+                <UserCircle className="h-6 w-6" />
+              </Link>
+            ) : (
+              <Link href="/login" className="text-sm font-medium text-primary">
+                Login
+              </Link>
+            )}
           </div>
         </div>
       </div>

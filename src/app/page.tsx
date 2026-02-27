@@ -1,10 +1,16 @@
+
+"use client";
+
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { HeartPulse, ShieldCheck, Video, MessageCircle, Calendar } from "lucide-react";
+import { HeartPulse, Video, MessageCircle, Calendar, ShieldCheck } from "lucide-react";
 import Image from "next/image";
+import { useUser } from "@/firebase";
 
 export default function Home() {
+  const { user } = useUser();
+
   return (
     <div className="flex flex-col min-h-screen">
       <header className="px-6 h-16 flex items-center border-b bg-white">
@@ -12,13 +18,27 @@ export default function Home() {
           <HeartPulse className="h-6 w-6 text-primary" />
           <span className="font-headline font-bold text-xl text-primary">CareConnect</span>
         </Link>
-        <nav className="ml-auto flex gap-4 sm:gap-6">
+        <nav className="ml-auto flex gap-4 sm:gap-6 items-center">
           <Link className="text-sm font-medium hover:underline underline-offset-4" href="/doctors">
             Find Doctors
           </Link>
           <Link className="text-sm font-medium hover:underline underline-offset-4" href="/assistant">
             AI Assistant
           </Link>
+          {user ? (
+            <Button asChild size="sm" className="rounded-full">
+              <Link href="/dashboard">Dashboard</Link>
+            </Button>
+          ) : (
+            <>
+              <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+                <Link href="/login">Login</Link>
+              </Button>
+              <Button asChild size="sm" className="rounded-full">
+                <Link href="/signup">Sign Up</Link>
+              </Button>
+            </>
+          )}
         </nav>
       </header>
 
