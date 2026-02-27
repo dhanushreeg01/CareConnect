@@ -3,6 +3,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { AssistantWidget } from '@/components/layout/AssistantWidget';
 
 export const metadata: Metadata = {
   title: 'CareConnect - Your Remote Health Partner',
@@ -24,6 +25,7 @@ export default function RootLayout({
       <body className="font-body antialiased bg-background">
         <FirebaseClientProvider>
           {children}
+          <AssistantWidget />
           <Toaster />
         </FirebaseClientProvider>
       </body>
