@@ -1,0 +1,35 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "dr-sarah",
+      "description": "Female doctor in white coat with stethoscope",
+      "imageUrl": "https://picsum.photos/seed/dr1/400/400",
+      "imageHint": "doctor female"
+    },
+    {
+      "id": "dr-james",
+      "description": "Male doctor smiling in clinic",
+      "imageUrl": "https://picsum.photos/seed/dr2/400/400",
+      "imageHint": "doctor male"
+    },
+    {
+      "id": "dr-elena",
+      "description": "Female specialist in modern office",
+      "imageUrl": "https://picsum.photos/seed/dr3/400/400",
+      "imageHint": "doctor specialist"
+    },
+    {
+      "id": "hospital-modern",
+      "description": "Modern hospital building exterior",
+      "imageUrl": "https://picsum.photos/seed/hosp1/800/400",
+      "imageHint": "hospital building"
+    },
+    {
+      "id": "medical-hero",
+      "description": "Telehealth consultation on tablet",
+      "imageUrl": "https://picsum.photos/seed/hero1/1200/600",
+      "imageHint": "telehealth doctor"
+    }
+  ]
+}
