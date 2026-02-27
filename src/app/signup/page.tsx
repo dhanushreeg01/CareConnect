@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -11,12 +10,14 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { HeartPulse, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useToast } from "@/hooks/use-toast";
 
 export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const { toast } = useToast();
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
@@ -29,8 +30,19 @@ export default function SignupPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (password.length < 6) {
+      toast({
+        variant: "destructive",
+        title: "Weak Password",
+        description: "Password must be at least 6 characters long.",
+      });
+      return;
+    }
+
     if (auth) {
-      initiateEmailSignUp(auth, email, password);
+      const displayName = `${firstName} ${lastName}`.trim();
+      initiateEmailSignUp(auth, email, password, displayName);
     }
   };
 
@@ -89,9 +101,11 @@ export default function SignupPage() {
                 id="password" 
                 type="password" 
                 required 
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              <p className="text-[10px] text-muted-foreground">Minimum 6 characters</p>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
