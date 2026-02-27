@@ -1,13 +1,13 @@
 
 "use client";
 
-import { use, useState } from "react";
+import { use, useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { doctors } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Calendar as CalendarUI } from "@/components/ui/calendar";
-import { Clock, CheckCircle2, Video, ShieldCheck, MapPin } from "lucide-react";
+import { Clock, CheckCircle2, Video, ShieldCheck, MapPin, Star, Calendar } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
@@ -16,9 +16,15 @@ import { toast } from "@/hooks/use-toast";
 export default function BookingPage({ params }: { params: Promise<{ doctorId: string }> }) {
   const { doctorId } = use(params);
   const doctor = doctors.find(d => d.id === doctorId);
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date | undefined>(undefined);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+    setDate(new Date());
+  }, []);
 
   const timeSlots = [
     "09:00 AM", "10:00 AM", "11:00 AM", "01:30 PM", "02:30 PM", "03:30 PM", "04:30 PM"
@@ -147,13 +153,13 @@ export default function BookingPage({ params }: { params: Promise<{ doctorId: st
               <div className="text-center sm:text-left">
                 <p className="text-sm text-muted-foreground">Selected Time</p>
                 <p className="text-xl font-bold text-primary">
-                  {date ? date.toLocaleDateString() : "No date"} at {selectedTime || "..."}
+                  {isMounted && date ? date.toLocaleDateString() : "No date"} at {selectedTime || "..."}
                 </p>
               </div>
               <Button 
                 onClick={handleBooking} 
                 className="h-14 px-12 rounded-full bg-primary hover:bg-primary/90 text-lg font-bold w-full sm:w-auto"
-                disabled={!selectedTime}
+                disabled={!selectedTime || !isMounted}
               >
                 Confirm Booking
               </Button>
@@ -162,46 +168,5 @@ export default function BookingPage({ params }: { params: Promise<{ doctorId: st
         </div>
       </main>
     </div>
-  );
-}
-
-function Star(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-    </svg>
-  );
-}
-
-function Calendar(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-      <line x1="16" x2="16" y1="2" y2="6" />
-      <line x1="8" x2="8" y1="2" y2="6" />
-      <line x1="3" x2="21" y1="10" y2="10" />
-    </svg>
   );
 }
