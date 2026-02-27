@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * CareConnect Security Rules
+     *
+     * Core Philosophy: This ruleset implements a robust healthcare authorization model using
+     * path-based ownership for user profiles and denormalized field-based access for
+     * collaborative data (Appointments).
+     *
+     * Data Structure:
+     * - /patients/{patientId}: Private patient profiles where patientId is the Firebase Auth UID.
+     * - /doctors/{doctorId}: Professional profiles where doctorId is the Firebase Auth UID.
+     * - /hospitals/{hospitalId}: A public directory of healthcare facilities.
+     * - /appointments/{appointmentId}: Shared consultation records linking patients and doctors.
+     *
+     * Key Security Decisions:
+     * - Authorization Independence: Profile access is verified using path parameters, avoiding extra lookups.
+     * - Shared Access: Appointments are secured via denormalized 'patientId' and 'doctorId' fields,
+     *   allowing both parties to access the record without complex parent-child traversals.
+     * - Public Read/Private Write: Hospitals and Doctor directories are publicly readable to support
+     *   discovery, but writes are strictly controlled.
+     * - Structural Segregation: Highly sensitive patient data is isolated from public-facing
+     *   hospital/doctor data to maintain a clean security perimeter.
+     */
+
+    // --- Global Helper Functions ---
+
+    /** Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** Checks if the authenticated user's UID matches the provided ID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** Combined check for ownership and existence, used for updates and deletes. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /** Checks if the current user is either the patient or the doctor on an appointment document. */
+    function isAppointmentParticipant() {
+      return isSignedIn() && (resource.data.patientId == request.auth.uid || resource.data.doctorId == request.auth.uid);
+    }
+
+    /** Validates that the user creating the appointment is one of the involved parties. */
+    function canCreateAppointment() {
+      return isSignedIn() && (request.resource.data.patientId == request.auth.uid || request.resource.data.doctorId == request.auth.uid);
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for the Patient profile collection. Only the owning patient can access their own data.
+     * @path /patients/{patientId}
+     * @allow (get) If auth.uid == patientId.
+     * @deny (list) If auth.uid != patientId.
+     * @principle Path-based ownership for private user data.
+     */
+    match /patients/{patientId} {
+      allow get, list: if isOwner(patientId);
+      allow create: if isOwner(patientId) && request.resource.data.id == patientId;
+      allow update: if isExistingOwner(patientId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(patientId);
+    }
+
+    /**
+     * @description Rules for Doctor profiles. Profiles are publicly readable for directory browsing, but only the doctor can manage their own data.
+     * @path /doctors/{doctorId}
+     * @allow (get, list) For any user (public read).
+     * @deny (update) If auth.uid does not match doctorId.
+     * @principle Public discovery with strict owner-based write authorization.
+     */
+    match /doctors/{doctorId} {
+      allow get, list: if true;
+      allow create: if isOwner(doctorId) && request.resource.data.id == doctorId;
+      allow update: if isExistingOwner(doctorId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(doctorId);
+    }
+
+    /**
+     * @description Rules for the Hospital directory. Globally readable for all users.
+     * @path /hospitals/{hospitalId}
+     * @allow (get, list) For any user (public).
+     * @deny (create, update, delete) For all users (managed via administrative processes).
+     * @principle Publicly accessible data with restricted mutation.
+     */
+    match /hospitals/{hospitalId} {
+      allow get, list: if true;
+      // CRITICAL: Cannot implement owner-only writes. The 'Hospital' entity is missing an 'ownerId' or 'authorId' field.
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description Rules for Appointments. Shared access for the participating patient and doctor.
+     * @path /appointments/{appointmentId}
+     * @allow (get) If the user's UID matches the patientId or doctorId within the document.
+     * @deny (list) Denied by default to prevent unauthorized bulk scanning of private appointments.
+     * @principle Collaborative shared access using denormalized relational fields.
+     */
+    match /appointments/{appointmentId} {
+      allow get: if isAppointmentParticipant();
+      allow list: if false; // Note: resource.data is restricted for list operations per architectural constraints.
+      allow create: if canCreateAppointment();
+      allow update: if isAppointmentParticipant() && request.resource.data.patientId == resource.data.patientId && request.resource.data.doctorId == resource.data.doctorId;
+      allow delete: if isAppointmentParticipant();
+    }
+  }
+}
